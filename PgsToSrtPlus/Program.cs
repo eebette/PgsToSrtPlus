@@ -23,7 +23,8 @@ static class Program
                 paddleAcceptanceThresholdOption,
                 italicThresholdOption,
                 debugOption,
-                debugDirOption
+                debugDirOption,
+                noPreflightOption
                 ) =
             CliOptionFactory.DefineCliOptions();
 
@@ -41,7 +42,8 @@ static class Program
             paddleAcceptanceThresholdOption,
             italicThresholdOption,
             debugOption,
-            debugDirOption
+            debugDirOption,
+            noPreflightOption
         };
 
         rootCommand.Validators.Add(result =>
@@ -65,6 +67,17 @@ static class Program
             var paddleAcceptanceThreshold = parseResult.GetValue(paddleAcceptanceThresholdOption);
             var italicThreshold = parseResult.GetValue(italicThresholdOption);
             var language = parseResult.GetValue(languageOption)!;
+
+            if (!parseResult.GetValue(noPreflightOption))
+            {
+                var preflightError = OcrEngine.PreflightOllama(ollamaUrl, ollamaModel);
+                if (preflightError != null)
+                {
+                    Console.Error.WriteLine($"Preflight failed: {preflightError}");
+                    Console.Error.WriteLine("Fix the Ollama endpoint/model or pass --no-preflight to skip this check.");
+                    return 69; // EX_UNAVAILABLE: dependency down, nothing was processed
+                }
+            }
 
             Directory.CreateDirectory(outDir);
 
