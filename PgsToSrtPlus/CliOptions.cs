@@ -15,7 +15,8 @@ record CliOptions(
     Option<double> PaddleAcceptanceThresholdOption,
     Option<double> ItalicThresholdOption,
     Option<bool> Debug,
-    Option<string> DebugDir
+    Option<string> DebugDir,
+    Option<bool> NoPreflight
 );
 
 static class CliOptionFactory
@@ -124,6 +125,13 @@ static class CliOptionFactory
         };
         languageOption.AcceptOnlyFromAmong("en", "eng", "ja", "jpn");
 
+        var noPreflightOption = new Option<bool>("--no-preflight")
+        {
+            Description = "Skip the startup check that the Ollama endpoint is reachable and the model is available",
+            Required = false,
+            DefaultValueFactory = _ => false
+        };
+
         return new CliOptions(
             inputPathArgument,
             ollamaUrlOption,
@@ -137,7 +145,8 @@ static class CliOptionFactory
             paddleAcceptanceThresholdOption,
             italicThresholdOption,
             debugOption,
-            debugDirOption
+            debugDirOption,
+            noPreflightOption
         );
     }
 }

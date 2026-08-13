@@ -96,6 +96,60 @@ static partial class OcrEngine
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
+    record OllamaTagsResponse(
+        [property: JsonPropertyName("models")] OllamaTagModel[]? Models
+    );
+
+    record OllamaTagModel(
+        [property: JsonPropertyName("name")] string? Name
+    );
+
+    // -- Preflight -------------------------------------------------------------
+
+    /// <summary>
+    /// Startup check that the Ollama endpoint is reachable and the configured model is
+    /// available, so a dead OCR backend fails in seconds instead of mid-run after the
+    /// demux/OCR pipeline has already done its work. Returns null when healthy, or a
+    /// human-readable error. Callers should exit 69 (EX_UNAVAILABLE) on failure.
+    /// </summary>
+    public static string? PreflightOllama(string ollamaUrl, string model)
+    {
+        using var http = new HttpClient();
+        http.Timeout = TimeSpan.FromSeconds(5);
+
+        try
+        {
+            using var versionResponse = http.GetAsync($"{ollamaUrl}/api/version").GetAwaiter().GetResult();
+            versionResponse.EnsureSuccessStatusCode();
+        }
+        catch (Exception ex)
+        {
+            return $"Cannot reach Ollama at {ollamaUrl} ({ex.GetBaseException().Message}). Is it running? (ollama serve)";
+        }
+
+        try
+        {
+            using var tagsResponse = http.GetAsync($"{ollamaUrl}/api/tags").GetAwaiter().GetResult();
+            tagsResponse.EnsureSuccessStatusCode();
+            using var stream = tagsResponse.Content.ReadAsStream();
+            var tags = JsonSerializer.Deserialize<OllamaTagsResponse>(stream);
+            var names = (tags?.Models ?? []).Select(m => m.Name).Where(n => !string.IsNullOrEmpty(n)).ToArray();
+            var baseName = model.Split(':')[0];
+            var found = names.Any(n => n == model || n!.Split(':')[0] == baseName);
+            if (!found)
+            {
+                return $"Model '{model}' is not available on {ollamaUrl} "
+                     + $"({names.Length} model(s) present). Pull it with: ollama pull {model}";
+            }
+        }
+        catch (Exception ex)
+        {
+            return $"Could not verify model availability on {ollamaUrl}: {ex.GetBaseException().Message}";
+        }
+
+        return null;
+    }
+
     // -- VLM helpers -----------------------------------------------------------
 
     /// <summary>Single-image /api/generate call -> trimmed response text, or null on failure.</summary>
