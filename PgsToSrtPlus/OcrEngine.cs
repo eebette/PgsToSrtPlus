@@ -152,8 +152,21 @@ static partial class OcrEngine
 
     // -- VLM helpers -----------------------------------------------------------
 
-    /// <summary>Single-image /api/generate call -> trimmed response text, or null on failure.</summary>
+    const int GenerateAttempts = 3;
+
+    /// <summary>RunGenerateOnce, up to GenerateAttempts tries. Null when all fail.</summary>
     static string? RunGenerate(
+        string prompt, byte[] pngBytes, HttpClient http, string ollamaUrl, string model)
+    {
+        // Busy Ollama (other client, model swap) passes http timeout: line lost. Retry.
+        string? text = null;
+        for (int attempt = 0; attempt < GenerateAttempts && text == null; attempt++)
+            text = RunGenerateOnce(prompt, pngBytes, http, ollamaUrl, model);
+        return text;
+    }
+
+    /// <summary>Single-image /api/generate call -> trimmed response text, or null on failure.</summary>
+    static string? RunGenerateOnce(
         string prompt, byte[] pngBytes, HttpClient http, string ollamaUrl, string model)
     {
         var payload = new OllamaGenerateRequest(
