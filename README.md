@@ -77,6 +77,8 @@ The SRT file is written next to the input file. Use `-o /path` with a bind mount
 | `--verify-threshold` | `0.97` | PaddleOCR confidence below which to fall back to VLM |
 | `--paddle-model` | `PP-OCRv5_server_rec` | PaddleOCR recognition model |
 
+The Docker images include the default PaddleOCR models. Any other `--paddle-model` is downloaded at run time.
+
 ## Acknowledgments
 
 - [Tentacule/PgsToSrt](https://github.com/Tentacule/PgsToSrt) — the original inspiration for this project
