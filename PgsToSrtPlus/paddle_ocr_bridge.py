@@ -202,6 +202,9 @@ def main() -> None:
         paddle_device = "cpu"
 
     # -- Load models (once) -----------------------------------------------------
+    # Model download libs print to stdout (aistudio_sdk: "<Response [404]>"),
+    # breaks JSON protocol. Library output to stderr during load.
+    proto_out, sys.stdout = sys.stdout, sys.stderr
     try:
         import paddle
         paddle.set_device(paddle_device)
@@ -223,8 +226,10 @@ def main() -> None:
         # Recognition-only model for VLM fallback path
         rec = TextRecognition(model_name=model_name, device=paddle_device)
 
+        sys.stdout = proto_out
         print(json.dumps({"ready": True}), flush=True)
     except Exception as exc:
+        sys.stdout = proto_out
         print(json.dumps({"error": f"model load failed: {exc}"}), flush=True)
         return
 
