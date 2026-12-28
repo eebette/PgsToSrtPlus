@@ -26,6 +26,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Bake default OCR models into image: no download at run time
+RUN python3 -c "from paddlex.inference.utils.official_models import official_models as m; \
+m['PP-OCRv5_server_det']; m['PP-OCRv5_server_rec']"
+
 WORKDIR /app
 
 # Copy published .NET app (includes paddle_ocr_bridge.py via CopyToOutputDirectory)

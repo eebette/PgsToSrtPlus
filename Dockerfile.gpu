@@ -27,6 +27,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Bake default OCR models into image: no download at run time.
+# Download only, no model load: paddle-gpu needs GPU driver, absent at build.
+RUN python3 -c "from paddlex.inference.utils.official_models import official_models as m; \
+m['PP-OCRv5_server_det']; m['PP-OCRv5_server_rec']"
+
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
