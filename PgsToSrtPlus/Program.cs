@@ -368,7 +368,8 @@ static class Program
         var srtEntries = new SrtEntry[subtitleData.Count];
 
         using var http = new HttpClient();
-        http.Timeout = TimeSpan.FromSeconds(20);
+        // Ollama busy with other model: request waits for swap, 25-40 s measured. 20 s was too short.
+        http.Timeout = TimeSpan.FromSeconds(120);
 
         for (int i = 0; i < subtitleData.Count; i++)
         {
