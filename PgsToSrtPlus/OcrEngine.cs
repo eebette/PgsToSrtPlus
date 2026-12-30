@@ -895,7 +895,8 @@ static partial class OcrEngine
         if (paddleScore < paddleVerifyThreshold || string.IsNullOrWhiteSpace(plainText))
         {
             paddleFallback = true;
-            plainText = RunGenerate(ocrPrompt, pngBytes, http, ollamaUrl, model);
+            // Ollama failed all tries (timeout, "token repeat limit reached"): keep PaddleOCR text, not drop line.
+            plainText = RunGenerate(ocrPrompt, pngBytes, http, ollamaUrl, model) ?? plainText;
         }
 
         if (debug ?? false)
